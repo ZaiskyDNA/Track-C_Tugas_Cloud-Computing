@@ -12,27 +12,28 @@ dan statusnya). Dibangun sepenuhnya serverless di akun AWS pribadi, region
 flowchart LR
   U([Pengguna / browser])
   subgraph AWS["AWS ap-southeast-1"]
-    CF[CloudFront<br/>HTTPS + security headers]
-    S3[(S3 bucket privat<br/>frontend statis)]
-    COG[Cognito User Pool<br/>login → JWT]
-    APIGW[API Gateway HTTP API<br/>JWT authorizer · CORS · throttling]
-    L[Lambda Python 3.12<br/>arm64 · X-Ray]
-    DDB[(DynamoDB loans<br/>on-demand · PITR · SSE)]
-    IAM{{IAM role least privilege}}
-    CW[CloudWatch Logs · Metrics<br/>Alarms · Dashboard]
-    SNS[SNS → email]
+    CF["CloudFront<br/>HTTPS + security headers"]
+    S3[("S3 bucket privat<br/>frontend statis")]
+    COG["Cognito User Pool<br/>login → JWT"]
+    APIGW["API Gateway HTTP API<br/>JWT authorizer · CORS · throttling"]
+    L["Lambda Python 3.12<br/>arm64 · X-Ray"]
+    DDB[("DynamoDB loans<br/>on-demand · PITR · SSE")]
+    IAM{{"IAM role least privilege"}}
+    CW["CloudWatch<br/>Logs · Metrics · Alarms · Dashboard"]
+    SNS["SNS → email"]
   end
-  U -- "1 GET halaman (HTTPS)" --> CF -- "OAC (SigV4)" --> S3
-  U -- "2 email + password" --> COG
-  COG -- "ID token (JWT)" --> U
-  U -- "3 REST + Authorization: JWT" --> APIGW
-  APIGW -- "validasi token ke Cognito (JWKS)" -.-> COG
-  APIGW -- "4 invoke" --> L
-  L -- "5 Get/Put/Update/Delete/Scan" --> DDB
-  IAM -. "assume role" .- L
-  L -. logs .-> CW
-  APIGW -. "access log + metrik" .-> CW
-  CW -- alarm --> SNS
+  U -->|"1. GET halaman (HTTPS)"| CF
+  CF -->|"OAC (SigV4)"| S3
+  U -->|"2. email + password"| COG
+  COG -.->|"ID token (JWT)"| U
+  U -->|"3. REST + Authorization: JWT"| APIGW
+  APIGW -.->|"verifikasi JWT (JWKS)"| COG
+  APIGW -->|"4. invoke"| L
+  L -->|"5. Get/Put/Update/Delete/Scan"| DDB
+  IAM -.->|"assume role"| L
+  L -.->|"logs"| CW
+  APIGW -.->|"access log + metrik"| CW
+  CW -->|"alarm"| SNS
 ```
 
 ![Diagram arsitektur as-built](docs/arsitektur/diagram-arsitektur.png)
