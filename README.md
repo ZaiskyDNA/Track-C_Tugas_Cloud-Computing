@@ -35,7 +35,11 @@ flowchart LR
   CW -- alarm --> SNS
 ```
 
-Diagram PDF/PNG: [`docs/arsitektur/`](docs/arsitektur/).
+![Diagram arsitektur as-built](docs/arsitektur/diagram-arsitektur.png)
+
+Versi PDF/SVG ada di [`docs/arsitektur/`](docs/arsitektur/) dan dibuat oleh
+`docs/arsitektur/generate_diagram.py`. Diagram Mermaid di atas adalah versi
+ringkas yang dirender langsung oleh GitHub.
 
 ### Layanan AWS yang dipakai
 
