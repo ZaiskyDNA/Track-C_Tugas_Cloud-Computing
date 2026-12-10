@@ -30,9 +30,13 @@ expect 200 "$STATUS" "data masih ada setelah cold start"
 same=$(python3 -c "import json,sys; a,b=json.loads(sys.argv[1]),json.loads(sys.argv[2]); print('yes' if a==b else 'no')" "$BEFORE" "$BODY")
 expect yes "$same" "isi data identik"
 
-sleep 5
-init=$(aws logs filter-log-events --log-group-name "/aws/lambda/$FunctionName" --start-time "$START_MS" \
-  --filter-pattern '"Init Duration"' --query 'events[0].message' --output text 2>/dev/null | tr -s ' \t' ' ' || true)
+init=""
+for _ in {1..12}; do   # log CloudWatch bisa tertunda beberapa detik
+  sleep 5
+  init=$(aws logs filter-log-events --log-group-name "/aws/lambda/$FunctionName" --start-time "$START_MS" \
+    --filter-pattern '"Init Duration"' --query 'events[0].message' --output text 2>/dev/null | tr -s ' \t' ' ' || true)
+  [[ -n "$init" && "$init" != None ]] && break
+done
 echo "  Log REPORT: ${init:-(log belum tersedia, cek CloudWatch)}"
 
 echo; echo "-- 4. Baca langsung dari DynamoDB (tanpa Lambda)"
