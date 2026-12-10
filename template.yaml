@@ -1,0 +1,432 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  API Peminjaman Alat Laboratorium (Track C, serverless).
+  CloudFront + S3 (frontend), Cognito (login), API Gateway HTTP API (JWT),
+  Lambda (Python), DynamoDB (PITR), CloudWatch alarm + SNS.
+
+Parameters:
+  AlarmEmail:
+    Type: String
+    Default: ""
+    Description: Email penerima notifikasi alarm (kosongkan bila tidak perlu).
+
+Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 10
+    Tracing: Active
+    Tags:
+      Project: peminjaman-alat
+
+Resources:
+  # ------------------------------------------------------------------ data
+  LoansTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain          # data tidak ikut terhapus bila stack dihapus
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "${AWS::StackName}-loans"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: loanId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: loanId
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true            # enkripsi at-rest dengan KMS key aws/dynamodb
+      Tags:
+        - Key: Project
+          Value: peminjaman-alat
+
+  # ---------------------------------------------------------- autentikasi
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${AWS::StackName}-users"
+      UserPoolTier: LITE
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true   # tidak ada pendaftaran publik
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub "${AWS::StackName}-web"
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 1
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  # ------------------------------------------------------------ komputasi
+  LoansFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Role Lambda peminjaman alat - hanya akses ke satu tabel DynamoDB
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess"
+      Policies:
+        - PolicyName: least-privilege
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: LoansTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Scan
+                Resource: !GetAtt LoansTable.Arn
+              - Sid: WriteOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "${LoansFunctionLogGroup.Arn}:*"
+
+  LoansFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-loans"
+      RetentionInDays: 14
+
+  LoansFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-loans"
+      Description: CRUD peminjaman alat laboratorium
+      CodeUri: src/loans/
+      Handler: handler.lambda_handler
+      Role: !GetAtt LoansFunctionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref LoansFunctionLogGroup
+        LogFormat: Text
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref LoansTable
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref LoansApi
+            Method: GET
+            Path: /health
+            Auth:
+              Authorizer: NONE
+        CreateLoan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref LoansApi, Method: POST, Path: /loans }
+        ListLoans:
+          Type: HttpApi
+          Properties: { ApiId: !Ref LoansApi, Method: GET, Path: /loans }
+        GetLoan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref LoansApi, Method: GET, Path: "/loans/{loanId}" }
+        UpdateLoan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref LoansApi, Method: PUT, Path: "/loans/{loanId}" }
+        DeleteLoan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref LoansApi, Method: DELETE, Path: "/loans/{loanId}" }
+
+  # ------------------------------------------------------------------- API
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/apigateway/${AWS::StackName}-api"
+      RetentionInDays: 14
+
+  LoansApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Description: API peminjaman alat laboratorium
+      FailOnWarnings: true
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience:
+                - !Ref UserPoolClient
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub "https://${Distribution.DomainName}"
+        AllowHeaders: [authorization, content-type]
+        AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+        Format: >-
+          {"requestId":"$context.requestId","ip":"$context.identity.sourceIp",
+          "time":"$context.requestTime","method":"$context.httpMethod",
+          "route":"$context.routeKey","status":"$context.status",
+          "latencyMs":"$context.responseLatency","user":"$context.authorizer.claims.email",
+          "authError":"$context.authorizer.error","integrationError":"$context.integrationErrorMessage"}
+
+  # -------------------------------------------------------------- frontend
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontOnly
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt FrontendBucket.Arn
+              - !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  FrontendOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  SecurityHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "${AWS::StackName}-security-headers"
+        SecurityHeadersConfig:
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: !Sub >-
+              default-src 'self'; script-src 'self'; style-src 'self';
+              img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self';
+              connect-src 'self' https://*.execute-api.${AWS::Region}.amazonaws.com
+              https://cognito-idp.${AWS::Region}.amazonaws.com
+          StrictTransportSecurity:
+            Override: true
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            Override: true
+            FrameOption: DENY
+          ReferrerPolicy:
+            Override: true
+            ReferrerPolicy: strict-origin-when-cross-origin
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: Frontend peminjaman alat
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: frontend-s3
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOac.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: frontend-s3
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6   # Managed-CachingOptimized
+          ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
+
+  # ------------------------------------------------------------ monitoring
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-alarms"
+
+  AlarmEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail
+
+  Api5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-api-5xx"
+      AlarmDescription: API mengembalikan error 5xx (database/Lambda bermasalah)
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref LoansApi
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  LambdaErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-lambda-errors"
+      AlarmDescription: Fungsi Lambda gagal (exception tidak tertangani atau timeout)
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref LoansFunction
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  LambdaThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-lambda-throttles"
+      AlarmDescription: Lambda di-throttle (concurrency habis atau dimatikan)
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref LoansFunction
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub "${AWS::StackName}"
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {"type": "metric", "x": 0, "y": 0, "width": 12, "height": 6,
+             "properties": {"title": "API: request & error", "region": "${AWS::Region}", "stat": "Sum", "period": 60,
+               "metrics": [["AWS/ApiGateway", "Count", "ApiId", "${LoansApi}"],
+                           [".", "4xx", ".", "."], [".", "5xx", ".", "."]]}},
+            {"type": "metric", "x": 12, "y": 0, "width": 12, "height": 6,
+             "properties": {"title": "API: latensi (ms)", "region": "${AWS::Region}", "period": 60,
+               "metrics": [["AWS/ApiGateway", "Latency", "ApiId", "${LoansApi}", {"stat": "p90"}],
+                           [".", "IntegrationLatency", ".", ".", {"stat": "p90"}]]}},
+            {"type": "metric", "x": 0, "y": 6, "width": 12, "height": 6,
+             "properties": {"title": "Lambda", "region": "${AWS::Region}", "stat": "Sum", "period": 60,
+               "metrics": [["AWS/Lambda", "Invocations", "FunctionName", "${LoansFunction}"],
+                           [".", "Errors", ".", "."], [".", "Throttles", ".", "."]]}},
+            {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6,
+             "properties": {"title": "DynamoDB: kapasitas terpakai", "region": "${AWS::Region}", "stat": "Sum", "period": 60,
+               "metrics": [["AWS/DynamoDB", "ConsumedReadCapacityUnits", "TableName", "${LoansTable}"],
+                           [".", "ConsumedWriteCapacityUnits", ".", "."]]}},
+            {"type": "alarm", "x": 0, "y": 12, "width": 24, "height": 3,
+             "properties": {"title": "Status alarm",
+               "alarms": ["${Api5xxAlarm.Arn}", "${LambdaErrorsAlarm.Arn}", "${LambdaThrottlesAlarm.Arn}"]}}
+          ]
+        }
+
+Outputs:
+  ApiUrl:
+    Description: Base URL API Gateway
+    Value: !Sub "https://${LoansApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  FrontendUrl:
+    Description: URL aplikasi web (CloudFront)
+    Value: !Sub "https://${Distribution.DomainName}"
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  TableName:
+    Value: !Ref LoansTable
+  FunctionName:
+    Value: !Ref LoansFunction
+  FunctionRoleName:
+    Value: !Ref LoansFunctionRole
+  FrontendBucketName:
+    Value: !Ref FrontendBucket
+  DistributionId:
+    Value: !Ref Distribution
+  AlarmTopicArn:
+    Value: !Ref AlarmTopic
