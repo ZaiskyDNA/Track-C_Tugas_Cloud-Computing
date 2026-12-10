@@ -33,9 +33,9 @@ alarm_state() {
   aws cloudwatch describe-alarms --alarm-names "$1" --query 'MetricAlarms[0].StateValue' --output text
 }
 
-wait_alarm() {  # nama state  (maks 5 menit)
+wait_alarm() {  # nama state  (maks 10 menit)
   echo "  [$(ts)] menunggu alarm $1 -> $2 ..."
-  for _ in {1..30}; do
+  for _ in {1..60}; do
     [[ "$(alarm_state "$1")" == "$2" ]] && { echo "  [$(ts)] alarm $1 = $2"; return 0; }
     sleep 10
   done
