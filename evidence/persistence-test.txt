@@ -1,0 +1,38 @@
+# persistence-test - 2026-12-10T10:30:30Z - stack peminjaman-alat (ap-southeast-1)
+-- 1. Tulis data lewat API
+-> POST /loans  {"equipmentName":"Logic Analyzer Saleae Logic 8","borrowerName":"Rina Wulandari","borrowerId":"534567","loanDate":"2026-12-10","dueDate":"2026-12-17"}
+<- HTTP 201  {"equipmentName": "Logic Analyzer Saleae Logic 8", "borrowerName": "Rina Wulandari", "borrowerId": "534567", "loanDate": "2026-12-10", "dueDate": "2026-12-17", "loanId": "b7fcbb02-26ce-4569-85f8-efc61767c715", "status": "DIPINJAM", "createdBy": "muhammadzakiyyuddina@mail.ugm.ac.id", "createdAt": "2026-12-10T10:30:33+00:00", "updatedAt": "2026-12-10T10:30:33+00:00"}
+  [LULUS] data dibuat (harapan 201)
+  loanId = b7fcbb02-26ce-4569-85f8-efc61767c715
+
+-- 2. Paksa cold start: ubah konfigurasi Lambda agar semua instance lama dibuang
+InProgress	Active
+  Konfigurasi baru aktif.
+
+-- 3. Baca ulang lewat API (instance Lambda baru)
+-> GET /loans/b7fcbb02-26ce-4569-85f8-efc61767c715
+<- HTTP 200  {"loanDate": "2026-12-10", "borrowerName": "Rina Wulandari", "updatedAt": "2026-12-10T10:30:33+00:00", "loanId": "b7fcbb02-26ce-4569-85f8-efc61767c715", "status": "DIPINJAM", "dueDate": "2026-12-17", "equipmentName": "Logic Analyzer Saleae Logic 8", "createdAt": "2026-12-10T10:30:33+00:00", "createdBy": "muhammadzakiyyuddina@mail.ugm.ac.id", "borrowerId": "534567"}
+  [LULUS] data masih ada setelah cold start (harapan 200)
+  [LULUS] isi data identik (harapan yes)
+  Log REPORT: REPORT RequestId: 09f321a2-7c44-4510-a7d5-89ce77044651 Duration: 1101.89 ms Billed Duration: 1358 ms Memory Size: 256 MB Max Memory Used: 92 MB Init Duration: 255.47 ms 
+XRAY TraceId: 1-6b1a7f4f-1c7d0b857dff642f5a694da3 SegmentId: d16c412f8d71fa04 Sampled: true 
+
+None
+
+-- 4. Baca langsung dari DynamoDB (tanpa Lambda)
+------------------------------------------------------
+|                       GetItem                      |
++----------+-----------------------------------------+
+|  alat    |  Logic Analyzer Saleae Logic 8          |
+|  dibuat  |  2026-12-10T10:30:33+00:00              |
+|  loanId  |  b7fcbb02-26ce-4569-85f8-efc61767c715   |
+|  peminjam|  Rina Wulandari                         |
+|  status  |  DIPINJAM                               |
++----------+-----------------------------------------+
+  Jumlah item di tabel: 4
+  PITR: ENABLED
+  DeletionPolicy tabel di template: Retain (tabel tidak ikut terhapus bila stack dihapus)
+
+Data uji (b7fcbb02-26ce-4569-85f8-efc61767c715) sengaja tidak dihapus agar bisa dilihat di console & frontend.
+
+== Ringkasan: 3 lulus, 0 gagal ==

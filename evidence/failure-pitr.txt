@@ -1,0 +1,40 @@
+# failure-pitr - 2026-12-10T10:38:11Z - stack peminjaman-alat (ap-southeast-1)
+Skenario: data terhapus tidak sengaja, dipulihkan dengan DynamoDB Point-in-Time Recovery.
+
+-- 1. Buat data penting
+-> POST /loans  {"equipmentName":"Spektrum Analyzer Siglent SSA3021X","borrowerName":"Dewi Lestari","borrowerId":"545678","loanDate":"2026-12-10","dueDate":"2026-12-20"}
+<- HTTP 201  {"equipmentName": "Spektrum Analyzer Siglent SSA3021X", "borrowerName": "Dewi Lestari", "borrowerId": "545678", "loanDate": "2026-12-10", "dueDate": "2026-12-20", "loanId": "7fc94e9f-e82a-441a-acf8-e081223636fb", "status": "DIPINJAM", "createdBy": "muhammadzakiyyuddina@mail.ugm.ac.id", "createdAt": "2026-12-10T10:38:15+00:00", "updatedAt": "2026-12-10T10:38:15+00:00"}
+  [LULUS] data dibuat (harapan 201)
+  loanId = 7fc94e9f-e82a-441a-acf8-e081223636fb, titik pemulihan = 2026-12-10T10:38:27Z
+
+-- 2. [10:38:37] Insiden: data dihapus
+-> DELETE /loans/7fc94e9f-e82a-441a-acf8-e081223636fb
+<- HTTP 204  
+  [LULUS] data terhapus (harapan 204)
+-> GET /loans/7fc94e9f-e82a-441a-acf8-e081223636fb
+<- HTTP 404  {"message": "Peminjaman 7fc94e9f-e82a-441a-acf8-e081223636fb tidak ditemukan"}
+  [LULUS] data hilang (harapan 404)
+
+-- 3. [10:38:39] Menunggu titik pemulihan tersedia (PITR tertinggal sekitar 5 menit)
+  LatestRestorableDateTime = 2026-12-10T17:38:42.825000+07:00
+
+-- 4. [10:43:43] Restore ke tabel baru peminjaman-alat-loans-restored-104343 (biasanya beberapa menit)
+CREATING
+  [10:44:17] masih restoring ...
+  [10:44:48] masih restoring ...
+  [10:45:20] masih restoring ...
+  [10:45:52] masih restoring ...
+  [10:46:24] masih restoring ...
+  [10:47:00] masih restoring ...
+  [10:47:02] tabel peminjaman-alat-loans-restored-104343 ACTIVE
+
+-- 5. Salin item yang hilang kembali ke tabel produksi
+  [LULUS] item ditemukan di tabel hasil restore (harapan yes)
+-> GET /loans/7fc94e9f-e82a-441a-acf8-e081223636fb
+<- HTTP 200  {"loanDate": "2026-12-10", "updatedAt": "2026-12-10T10:38:15+00:00", "borrowerName": "Dewi Lestari", "loanId": "7fc94e9f-e82a-441a-acf8-e081223636fb", "dueDate": "2026-12-20", "status": "DIPINJAM", "equipmentName": "Spektrum Analyzer Siglent SSA3021X", "createdAt": "2026-12-10T10:38:15+00:00", "createdBy": "muhammadzakiyyuddina@mail.ugm.ac.id", "borrowerId": "545678"}
+  [LULUS] data kembali bisa dibaca lewat API (harapan 200)
+
+-- 6. Bersihkan tabel sementara
+DELETING
+
+== Ringkasan: 5 lulus, 0 gagal ==

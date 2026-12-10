@@ -1,0 +1,316 @@
+== 1. Build & deploy stack peminjaman-alat (ap-southeast-1)
+
+	SAM CLI now collects telemetry to better understand customer needs.
+
+	You can OPT OUT and disable telemetry collection by setting the
+	environment variable SAM_CLI_TELEMETRY=0 in your shell.
+	Thanks for your help!
+
+	Learn More: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-telemetry.html
+
+Starting Build use cache
+Manifest file is changed (new hash: 1fa4e775cf0e061bdc07b26145a0c243) or dependency folder (.aws-sam/deps/dd8b8a33-d9c9-4005-b8b2-d933e3c8d961) is missing for (LoansFunction), downloading dependencies and copying/building source
+Building codeuri: /home/zaskydna/Documents/cloud-computing Tugas/Track-C_Tugas_Cloud-Computing/src/loans runtime: python3.12 architecture: arm64 functions: LoansFunction
+ Running PythonPipBuilder:CleanUp
+ Running PythonPipBuilder:ResolveDependencies
+ Running PythonPipBuilder:CopySource
+Skipping copy operation since source .aws-sam/deps/dd8b8a33-d9c9-4005-b8b2-d933e3c8d961 does not exist
+ Running PythonPipBuilder:CopySource
+
+Build Succeeded
+
+Built Artifacts  : .aws-sam/build
+Built Template   : .aws-sam/build/template.yaml
+
+Commands you can use next
+=========================
+[*] Validate SAM template: sam validate
+[*] Invoke Function: sam local invoke
+[*] Test Function in the Cloud: sam sync --stack-name {{stack-name}} --watch
+[*] Deploy: sam deploy --guided
+	Creating the required resources...
+	Successfully created!
+
+	Managed S3 bucket: aws-sam-cli-managed-default-samclisourcebucket-ytpo63zcb9xo
+	Auto resolution of buckets can be turned off by setting resolve_s3=False
+	To use a specific S3 bucket, set --s3-bucket=<bucket_name>
+	Above settings can be stored in samconfig.toml
+	Uploading to peminjaman-alat/2bd5b4da831b2776bbfaf7decc139540  3364 / 3364  (100.00%)
+
+	Deploying with following values
+	===============================
+	Stack name                   : peminjaman-alat
+	Region                       : ap-southeast-1
+	Confirm changeset            : False
+	Disable rollback             : False
+	Deployment s3 bucket         : aws-sam-cli-managed-default-samclisourcebucket-ytpo63zcb9xo
+	Capabilities                 : ["CAPABILITY_IAM"]
+	Parameter overrides          : {"AlarmEmail": "muhammadzakiyyuddina@mail.ugm.ac.id"}
+	Signing Profiles             : {}
+
+Initiating deployment
+=====================
+
+	Uploading to peminjaman-alat/3a11d3b1abc8b84b1cd3c7264ed86af8.template  16653 / 16653  (100.00%)
+
+
+Waiting for changeset to be created..
+
+CloudFormation stack changeset
+-------------------------------------------------------------------------------------------------
+Operation                LogicalResourceId        ResourceType             Replacement            
+-------------------------------------------------------------------------------------------------
++ Add                    AlarmEmailSubscription   AWS::SNS::Subscription   N/A                    
++ Add                    AlarmTopic               AWS::SNS::Topic          N/A                    
++ Add                    Api5xxAlarm              AWS::CloudWatch::Alarm   N/A                    
++ Add                    ApiAccessLogGroup        AWS::Logs::LogGroup      N/A                    
++ Add                    Dashboard                AWS::CloudWatch::Dashb   N/A                    
+                                                  oard                                            
++ Add                    Distribution             AWS::CloudFront::Distr   N/A                    
+                                                  ibution                                         
++ Add                    FrontendBucketPolicy     AWS::S3::BucketPolicy    N/A                    
++ Add                    FrontendBucket           AWS::S3::Bucket          N/A                    
++ Add                    FrontendOac              AWS::CloudFront::Origi   N/A                    
+                                                  nAccessControl                                  
++ Add                    LambdaErrorsAlarm        AWS::CloudWatch::Alarm   N/A                    
++ Add                    LambdaThrottlesAlarm     AWS::CloudWatch::Alarm   N/A                    
++ Add                    LoansApiApiGatewayDefa   AWS::ApiGatewayV2::Sta   N/A                    
+                         ultStage                 ge                                              
++ Add                    LoansApi                 AWS::ApiGatewayV2::Api   N/A                    
++ Add                    LoansFunctionCreateLoa   AWS::Lambda::Permissio   N/A                    
+                         nPermission              n                                               
++ Add                    LoansFunctionDeleteLoa   AWS::Lambda::Permissio   N/A                    
+                         nPermission              n                                               
++ Add                    LoansFunctionGetLoanPe   AWS::Lambda::Permissio   N/A                    
+                         rmission                 n                                               
++ Add                    LoansFunctionHealthPer   AWS::Lambda::Permissio   N/A                    
+                         mission                  n                                               
++ Add                    LoansFunctionListLoans   AWS::Lambda::Permissio   N/A                    
+                         Permission               n                                               
++ Add                    LoansFunctionLogGroup    AWS::Logs::LogGroup      N/A                    
++ Add                    LoansFunctionRole        AWS::IAM::Role           N/A                    
++ Add                    LoansFunctionUpdateLoa   AWS::Lambda::Permissio   N/A                    
+                         nPermission              n                                               
++ Add                    LoansFunction            AWS::Lambda::Function    N/A                    
++ Add                    LoansTable               AWS::DynamoDB::Table     N/A                    
++ Add                    SecurityHeadersPolicy    AWS::CloudFront::Respo   N/A                    
+                                                  nseHeadersPolicy                                
++ Add                    UserPoolClient           AWS::Cognito::UserPool   N/A                    
+                                                  Client                                          
++ Add                    UserPool                 AWS::Cognito::UserPool   N/A                    
+-------------------------------------------------------------------------------------------------
+
+
+Changeset created successfully. arn:aws:cloudformation:ap-southeast-1:<ACCOUNT_ID>:changeSet/samcli-deploy1796896350/99604c4d-103b-475d-97c0-684516771dc0
+
+
+2026-12-10 16:52:43 - Waiting for stack create/update to complete
+
+CloudFormation events from stack operations (refresh every 5.0 seconds)
+-------------------------------------------------------------------------------------------------
+ResourceStatus           ResourceType             LogicalResourceId        ResourceStatusReason   
+-------------------------------------------------------------------------------------------------
+CREATE_IN_PROGRESS       AWS::CloudFormation::S   peminjaman-alat          User Initiated         
+                         tack                                                                     
+CREATE_IN_PROGRESS       AWS::S3::Bucket          FrontendBucket           -                      
+CREATE_IN_PROGRESS       AWS::CloudFront::Respo   SecurityHeadersPolicy    -                      
+                         nseHeadersPolicy                                                         
+CREATE_IN_PROGRESS       AWS::Logs::LogGroup      ApiAccessLogGroup        -                      
+CREATE_IN_PROGRESS       AWS::Cognito::UserPool   UserPool                 -                      
+CREATE_IN_PROGRESS       AWS::CloudFront::Origi   FrontendOac              -                      
+                         nAccessControl                                                           
+CREATE_IN_PROGRESS       AWS::DynamoDB::Table     LoansTable               -                      
+CREATE_IN_PROGRESS       AWS::SNS::Topic          AlarmTopic               -                      
+CREATE_IN_PROGRESS       AWS::Logs::LogGroup      LoansFunctionLogGroup    -                      
+CREATE_IN_PROGRESS       AWS::Logs::LogGroup      ApiAccessLogGroup        Resource creation      
+                                                                           Initiated              
+CREATE_IN_PROGRESS       AWS::SNS::Topic          AlarmTopic               Resource creation      
+                                                                           Initiated              
+CREATE_COMPLETE          AWS::SNS::Topic          AlarmTopic               -                      
+CREATE_IN_PROGRESS       AWS::Logs::LogGroup      LoansFunctionLogGroup    Resource creation      
+                                                                           Initiated              
+CREATE_IN_PROGRESS       AWS::S3::Bucket          FrontendBucket           Resource creation      
+                                                                           Initiated              
+CREATE_IN_PROGRESS       AWS::DynamoDB::Table     LoansTable               Resource creation      
+                                                                           Initiated              
+CREATE_IN_PROGRESS       AWS::CloudFront::Origi   FrontendOac              Resource creation      
+                         nAccessControl                                    Initiated              
+CREATE_IN_PROGRESS       AWS::SNS::Subscription   AlarmEmailSubscription   -                      
+CREATE_IN_PROGRESS       AWS::Cognito::UserPool   UserPool                 Resource creation      
+                                                                           Initiated              
+CREATE_IN_PROGRESS       AWS::CloudFront::Respo   SecurityHeadersPolicy    Resource creation      
+                         nseHeadersPolicy                                  Initiated              
+CREATE_COMPLETE          AWS::CloudFront::Origi   FrontendOac              -                      
+                         nAccessControl                                                           
+CREATE_COMPLETE          AWS::CloudFront::Respo   SecurityHeadersPolicy    -                      
+                         nseHeadersPolicy                                                         
+CREATE_COMPLETE          AWS::Cognito::UserPool   UserPool                 -                      
+CREATE_IN_PROGRESS       AWS::SNS::Subscription   AlarmEmailSubscription   Resource creation      
+                                                                           Initiated              
+CREATE_IN_PROGRESS       AWS::Cognito::UserPool   UserPoolClient           -                      
+                         Client                                                                   
+CREATE_COMPLETE          AWS::SNS::Subscription   AlarmEmailSubscription   -                      
+CREATE_IN_PROGRESS       AWS::Cognito::UserPool   UserPoolClient           Resource creation      
+                         Client                                            Initiated              
+CREATE_COMPLETE          AWS::Cognito::UserPool   UserPoolClient           -                      
+                         Client                                                                   
+CREATE_IN_PROGRESS -     AWS::Logs::LogGroup      ApiAccessLogGroup        Eventual consistency   
+CONFIGURATION_COMPLETE                                                     check initiated        
+CREATE_COMPLETE          AWS::Logs::LogGroup      ApiAccessLogGroup        -                      
+CREATE_IN_PROGRESS -     AWS::Logs::LogGroup      LoansFunctionLogGroup    Eventual consistency   
+CONFIGURATION_COMPLETE                                                     check initiated        
+CREATE_COMPLETE          AWS::Logs::LogGroup      LoansFunctionLogGroup    -                      
+CREATE_COMPLETE          AWS::S3::Bucket          FrontendBucket           -                      
+CREATE_IN_PROGRESS       AWS::CloudFront::Distr   Distribution             -                      
+                         ibution                                                                  
+CREATE_IN_PROGRESS       AWS::CloudFront::Distr   Distribution             Resource creation      
+                         ibution                                           Initiated              
+CREATE_IN_PROGRESS -     AWS::CloudFront::Distr   Distribution             Eventual consistency   
+CONFIGURATION_COMPLETE   ibution                                           check initiated        
+CREATE_COMPLETE          AWS::DynamoDB::Table     LoansTable               -                      
+CREATE_IN_PROGRESS       AWS::IAM::Role           LoansFunctionRole        -                      
+CREATE_IN_PROGRESS       AWS::IAM::Role           LoansFunctionRole        Resource creation      
+                                                                           Initiated              
+CREATE_COMPLETE          AWS::IAM::Role           LoansFunctionRole        -                      
+CREATE_IN_PROGRESS       AWS::Lambda::Function    LoansFunction            -                      
+CREATE_IN_PROGRESS       AWS::Lambda::Function    LoansFunction            Resource creation      
+                                                                           Initiated              
+CREATE_COMPLETE          AWS::Lambda::Function    LoansFunction            -                      
+CREATE_IN_PROGRESS       AWS::CloudWatch::Alarm   LambdaThrottlesAlarm     -                      
+CREATE_IN_PROGRESS       AWS::CloudWatch::Alarm   LambdaErrorsAlarm        -                      
+CREATE_IN_PROGRESS       AWS::CloudWatch::Alarm   LambdaThrottlesAlarm     Resource creation      
+                                                                           Initiated              
+CREATE_IN_PROGRESS       AWS::ApiGatewayV2::Api   LoansApi                 -                      
+CREATE_IN_PROGRESS       AWS::CloudWatch::Alarm   LambdaErrorsAlarm        Resource creation      
+                                                                           Initiated              
+CREATE_COMPLETE          AWS::CloudWatch::Alarm   LambdaThrottlesAlarm     -                      
+CREATE_COMPLETE          AWS::CloudWatch::Alarm   LambdaErrorsAlarm        -                      
+CREATE_IN_PROGRESS       AWS::ApiGatewayV2::Api   LoansApi                 Resource creation      
+                                                                           Initiated              
+CREATE_COMPLETE          AWS::ApiGatewayV2::Api   LoansApi                 -                      
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionGetLoanPe   -                      
+                         n                        rmission                                        
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionListLoans   -                      
+                         n                        Permission                                      
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionCreateLoa   -                      
+                         n                        nPermission                                     
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionDeleteLoa   -                      
+                         n                        nPermission                                     
+CREATE_IN_PROGRESS       AWS::CloudWatch::Alarm   Api5xxAlarm              -                      
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionUpdateLoa   -                      
+                         n                        nPermission                                     
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionHealthPer   -                      
+                         n                        mission                                         
+CREATE_IN_PROGRESS       AWS::ApiGatewayV2::Sta   LoansApiApiGatewayDefa   -                      
+                         ge                       ultStage                                        
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionListLoans   Resource creation      
+                         n                        Permission               Initiated              
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionCreateLoa   Resource creation      
+                         n                        nPermission              Initiated              
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionHealthPer   Resource creation      
+                         n                        mission                  Initiated              
+CREATE_IN_PROGRESS       AWS::CloudWatch::Alarm   Api5xxAlarm              Resource creation      
+                                                                           Initiated              
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionDeleteLoa   Resource creation      
+                         n                        nPermission              Initiated              
+CREATE_COMPLETE          AWS::Lambda::Permissio   LoansFunctionListLoans   -                      
+                         n                        Permission                                      
+CREATE_COMPLETE          AWS::Lambda::Permissio   LoansFunctionCreateLoa   -                      
+                         n                        nPermission                                     
+CREATE_COMPLETE          AWS::Lambda::Permissio   LoansFunctionDeleteLoa   -                      
+                         n                        nPermission                                     
+CREATE_IN_PROGRESS       AWS::ApiGatewayV2::Sta   LoansApiApiGatewayDefa   Resource creation      
+                         ge                       ultStage                 Initiated              
+CREATE_COMPLETE          AWS::Lambda::Permissio   LoansFunctionHealthPer   -                      
+                         n                        mission                                         
+CREATE_COMPLETE          AWS::ApiGatewayV2::Sta   LoansApiApiGatewayDefa   -                      
+                         ge                       ultStage                                        
+CREATE_COMPLETE          AWS::CloudWatch::Alarm   Api5xxAlarm              -                      
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionGetLoanPe   Resource creation      
+                         n                        rmission                 Initiated              
+CREATE_COMPLETE          AWS::Lambda::Permissio   LoansFunctionGetLoanPe   -                      
+                         n                        rmission                                        
+CREATE_IN_PROGRESS       AWS::CloudWatch::Dashb   Dashboard                -                      
+                         oard                                                                     
+CREATE_IN_PROGRESS       AWS::CloudWatch::Dashb   Dashboard                Resource creation      
+                         oard                                              Initiated              
+CREATE_IN_PROGRESS       AWS::Lambda::Permissio   LoansFunctionUpdateLoa   Resource creation      
+                         n                        nPermission              Initiated              
+CREATE_COMPLETE          AWS::Lambda::Permissio   LoansFunctionUpdateLoa   -                      
+                         n                        nPermission                                     
+CREATE_COMPLETE          AWS::CloudWatch::Dashb   Dashboard                -                      
+                         oard                                                                     
+CREATE_COMPLETE          AWS::CloudFront::Distr   Distribution             -                      
+                         ibution                                                                  
+CREATE_IN_PROGRESS       AWS::S3::BucketPolicy    FrontendBucketPolicy     -                      
+CREATE_IN_PROGRESS       AWS::S3::BucketPolicy    FrontendBucketPolicy     Resource creation      
+                                                                           Initiated              
+CREATE_COMPLETE          AWS::S3::BucketPolicy    FrontendBucketPolicy     -                      
+CREATE_COMPLETE          AWS::CloudFormation::S   peminjaman-alat          -                      
+                         tack                                                                     
+-------------------------------------------------------------------------------------------------
+
+CloudFormation outputs from deployed stack
+-------------------------------------------------------------------------------------------------
+Outputs                                                                                         
+-------------------------------------------------------------------------------------------------
+Key                 UserPoolClientId                                                            
+Description         -                                                                           
+Value               24sdt39iqgjprmrhosc24moui                                                   
+
+Key                 TableName                                                                   
+Description         -                                                                           
+Value               peminjaman-alat-loans                                                       
+
+Key                 FunctionName                                                                
+Description         -                                                                           
+Value               peminjaman-alat-loans                                                       
+
+Key                 ApiUrl                                                                      
+Description         Base URL API Gateway                                                        
+Value               https://k0nqnx4g7h.execute-api.ap-southeast-1.amazonaws.com                 
+
+Key                 UserPoolId                                                                  
+Description         -                                                                           
+Value               ap-southeast-1_Eclfee50l                                                    
+
+Key                 FrontendBucketName                                                          
+Description         -                                                                           
+Value               peminjaman-alat-frontendbucket-cqlkcbbiodge                                 
+
+Key                 DistributionId                                                              
+Description         -                                                                           
+Value               EYW5R0NX29TYY                                                               
+
+Key                 FunctionRoleName                                                            
+Description         -                                                                           
+Value               peminjaman-alat-LoansFunctionRole-cm4wJt75WjPu                              
+
+Key                 FrontendUrl                                                                 
+Description         URL aplikasi web (CloudFront)                                               
+Value               https://d3avhef17ijoi3.cloudfront.net                                       
+
+Key                 AlarmTopicArn                                                               
+Description         -                                                                           
+Value               arn:aws:sns:ap-southeast-1:<ACCOUNT_ID>:peminjaman-alat-alarms              
+-------------------------------------------------------------------------------------------------
+
+
+Successfully created/updated stack - peminjaman-alat in ap-southeast-1
+
+== 2. Frontend -> s3://peminjaman-alat-frontendbucket-cqlkcbbiodge
+upload: frontend/app.js to s3://peminjaman-alat-frontendbucket-cqlkcbbiodge/app.js
+upload: frontend/index.html to s3://peminjaman-alat-frontendbucket-cqlkcbbiodge/index.html
+upload: frontend/config.js to s3://peminjaman-alat-frontendbucket-cqlkcbbiodge/config.js
+upload: frontend/styles.css to s3://peminjaman-alat-frontendbucket-cqlkcbbiodge/styles.css
+== 3. User uji Cognito
+User uji: muhammadzakiyyuddina@mail.ugm.ac.id (password tersimpan di .state)
+== 4. Health check
+{"status": "ok", "database": "connected", "time": "2026-12-10T09:57:20+00:00"}
+
+Selesai.
+  Aplikasi web : https://d3avhef17ijoi3.cloudfront.net   (CloudFront butuh sekitar 5 menit saat pertama kali dibuat)
+  API          : https://k0nqnx4g7h.execute-api.ap-southeast-1.amazonaws.com
+  Tabel        : peminjaman-alat-loans
+  Cek inbox muhammadzakiyyuddina@mail.ugm.ac.id dan klik 'Confirm subscription' dari AWS Notifications.
+exit 0

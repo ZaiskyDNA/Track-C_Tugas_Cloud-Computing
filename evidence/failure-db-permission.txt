@@ -1,0 +1,37 @@
+# failure-db-permission - 2026-12-10T10:47:24Z - stack peminjaman-alat (ap-southeast-1)
+Skenario: kebijakan IAM salah konfigurasi sehingga Lambda tidak bisa mengakses DynamoDB.
+
+-- 1. Kondisi normal
+-> GET /health
+<- HTTP 200  {"status": "ok", "database": "connected", "time": "2026-12-10T10:47:28+00:00"}
+  [LULUS] health normal (harapan 200)
+  alarm peminjaman-alat-api-5xx = OK
+
+-- 2. [10:47:30] Injeksi kegagalan: tambah inline policy Deny dynamodb:* ke peminjaman-alat-LoansFunctionRole-cm4wJt75WjPu
+  [10:52:23] status 503 setelah 290 detik
+-> GET /health
+<- HTTP 503  {"message": "Gagal mengakses database, coba lagi nanti"}
+  [LULUS] health gagal tertangani (503) (harapan 503)
+-> GET /loans
+<- HTTP 503  {"message": "Gagal mengakses database, coba lagi nanti"}
+  [LULUS] list gagal tertangani (503) (harapan 503)
+  Klien hanya menerima pesan umum, detail error tercatat di CloudWatch Logs:
+    [ERROR]	2026-12-10T10:52:24.979Z	f2e9e93a-2627-4b24-adda-8b38363ac1dd	{"message": "database_error", "route": "GET /loans", "code": "AccessDeniedException", "error": "An error occurred (AccessDeniedException) when calling the Scan operation: User: arn:aws:sts::<ACCOUNT_ID>:assumed-role/peminjaman-ala
+    
+    None
+  [10:52:40] menunggu alarm peminjaman-alat-api-5xx -> ALARM ...
+  [10:53:55] alarm peminjaman-alat-api-5xx = ALARM
+
+-- 3. [10:53:55] Pemulihan: hapus policy yang salah
+  [10:54:22] status 200 setelah 10 detik
+-> GET /health
+<- HTTP 200  {"status": "ok", "database": "connected", "time": "2026-12-10T10:54:25+00:00"}
+  [LULUS] health pulih (harapan 200)
+-> GET /loans
+<- HTTP 200  {"count": 5, "items": [{"loanDate": "2026-12-10", "updatedAt": "2026-12-10T10:38:15+00:00", "borrowerName": "Dewi Lestari", "loanId": "7fc94e9f-e82a-441a-acf8-e081223636fb", "dueDate": "2026-12-20", "status": "DIPINJAM", "equipmentName": "Spektrum Analyzer Siglent SSA3021X", "createdAt": "2026-12-10T10:38:15+00:00", "createdBy": "muhammadzakiyyuddina@mail.ugm.ac.id", "borrowerId": "545678"}, {"loa
+  [LULUS] list pulih, data tetap ada (harapan 200)
+  jumlah data: 5
+  [10:54:31] menunggu alarm peminjaman-alat-api-5xx -> OK ...
+  [10:55:59] alarm peminjaman-alat-api-5xx = OK
+
+== Ringkasan: 5 lulus, 0 gagal ==

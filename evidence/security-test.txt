@@ -1,0 +1,85 @@
+# security-test - 2026-12-10T10:29:49Z - stack peminjaman-alat (ap-southeast-1)
+-- A. Autentikasi (JWT authorizer API Gateway)
+-> GET /loans
+<- HTTP 401  {"message":"Unauthorized"}
+  [LULUS] tanpa token (harapan 401)
+-> GET /loans
+<- HTTP 401  {"message":"Unauthorized"}
+  [LULUS] token palsu (harapan 401)
+-> GET /loans
+<- HTTP 401  {"message":"Unauthorized"}
+  [LULUS] token dengan signature diubah (harapan 401)
+-> POST /loans  {"equipmentName":"Multimeter Sanwa CD800a","borrowerName":"Siti Aminah","borrowerId":"523456","loanDate":"2026-12-10","dueDate":"2026-12-12"}
+<- HTTP 401  {"message":"Unauthorized"}
+  [LULUS] create tanpa token (harapan 401)
+-> DELETE /loans/apa-saja
+<- HTTP 401  {"message":"Unauthorized"}
+  [LULUS] delete tanpa token (harapan 401)
+-> GET /loans
+<- HTTP 200  {"count": 3, "items": [{"loanDate": "2026-12-10", "updatedAt": "2026-12-10T10:20:10+00:00", "borrowerName": "Dewi Lestari", "status": "DIPINJAM", "loanId": "53be5d68-c594-49ee-a3cc-a35c6e039f76", "dueDate": "2026-12-20", "createdAt": "2026-12-10T10:20:10+00:00", "equipmentName": "Spektrum Analyzer Siglent SSA3021X", "createdBy": "muhammadzakiyyuddina@mail.ugm.ac.id", "borrowerId": "545678"}, {"loa
+  [LULUS] token valid (harapan 200)
+
+-- B. Cognito
+  sign-up publik: NotAuthorizedException) when calling the SignUp operation: SignUp is not permitted for this user pool
+  [LULUS] self sign-up ditolak (harapan yes)
+  [LULUS] password salah ditolak (harapan yes)
+
+-- C. Validasi input
+-> POST /loans  {rusak
+<- HTTP 400  {"message": "Body bukan JSON yang valid"}
+  [LULUS] body bukan JSON (harapan 400)
+-> POST /loans  {"equipmentName":"Multimeter","borrowerName":"A","borrowerId":"1","loanDate":"2026-12-10","dueDate":"2026-12-01"}
+<- HTTP 400  {"message": "dueDate tidak boleh lebih awal dari loanDate"}
+  [LULUS] dueDate < loanDate (harapan 400)
+-> POST /loans  {"equipmentName":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","borrowerName":"A","borrowerId":"1","loanDate":"2026-12-10","dueDate":"2026-12-11"}
+<- HTTP 400  {"message": "equipmentName maksimal 100 karakter"}
+  [LULUS] nama alat > 100 karakter (harapan 400)
+-> POST /loans  {"equipmentName":"<script>alert(1)</script>","borrowerName":"A","borrowerId":"1","loanDate":"2026-12-10","dueDate":"2026-12-11","status":"ADMIN"}
+<- HTTP 400  {"message": "status harus salah satu dari: DIPINJAM, DIKEMBALIKAN, TERLAMBAT"}
+  [LULUS] status di luar enum (harapan 400)
+
+-- D. CORS
+  Origin CloudFront  -> access-control-allow-origin: https://d3avhef17ijoi3.cloudfront.net
+  Origin situs lain  -> (tidak ada header)
+  [LULUS] origin frontend diizinkan (harapan yes)
+  [LULUS] origin lain tidak diizinkan (harapan yes)
+
+-- E. Frontend: S3 privat, HTTPS, header keamanan
+  [LULUS] akses langsung ke S3 ditolak (harapan 403)
+  [LULUS] HTTP dialihkan ke HTTPS (harapan 301)
+  content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri '
+  [LULUS] header content-security-policy (harapan yes)
+  strict-transport-security: max-age=31536000; includeSubDomains
+  [LULUS] header strict-transport-security (harapan yes)
+  x-frame-options: DENY
+  [LULUS] header x-frame-options (harapan yes)
+  x-content-type-options: nosniff
+  [LULUS] header x-content-type-options (harapan yes)
+
+-- F. IAM least privilege (role Lambda: peminjaman-alat-LoansFunctionRole-cm4wJt75WjPu)
+  dynamodb:GetItem pada tabel loans -> allowed
+  [LULUS] dynamodb:GetItem diizinkan (harapan allowed)
+  dynamodb:PutItem pada tabel loans -> allowed
+  [LULUS] dynamodb:PutItem diizinkan (harapan allowed)
+  dynamodb:DeleteTable pada tabel loans -> implicitDeny
+  [LULUS] dynamodb:DeleteTable ditolak (harapan implicitDeny)
+  dynamodb:CreateBackup pada tabel loans -> implicitDeny
+  [LULUS] dynamodb:CreateBackup ditolak (harapan implicitDeny)
+  dynamodb:UpdateTable pada tabel loans -> implicitDeny
+  [LULUS] dynamodb:UpdateTable ditolak (harapan implicitDeny)
+  dynamodb:GetItem pada tabel lain -> implicitDeny
+  [LULUS] dynamodb:GetItem ke tabel lain ditolak (harapan implicitDeny)
+  dynamodb:Scan pada tabel lain -> implicitDeny
+  [LULUS] dynamodb:Scan ke tabel lain ditolak (harapan implicitDeny)
+  s3:ListAllMyBuckets -> implicitDeny
+  [LULUS] s3:ListAllMyBuckets ditolak (harapan implicitDeny)
+  iam:CreateUser -> implicitDeny
+  [LULUS] iam:CreateUser ditolak (harapan implicitDeny)
+
+-- G. Throttling (burst 5, rate 5 req/detik)
+       17 200
+       31 429
+       12 503
+  [LULUS] request berlebih mendapat 429 (harapan yes)
+
+== Ringkasan: 30 lulus, 0 gagal ==

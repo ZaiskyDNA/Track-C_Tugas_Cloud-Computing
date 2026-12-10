@@ -1,0 +1,26 @@
+# failure-lambda-outage - 2026-12-10T10:56:34Z - stack peminjaman-alat (ap-southeast-1)
+Skenario: fungsi Lambda tidak tersedia (reserved concurrency = 0).
+
+-- 1. Kondisi normal
+-> GET /health
+<- HTTP 200  {"status": "ok", "database": "connected", "time": "2026-12-10T10:56:35+00:00"}
+  [LULUS] health normal (harapan 200)
+
+-- 2. [10:56:35] Injeksi kegagalan: put-function-concurrency 0
+0
+  [10:56:38] status 503 setelah 1 detik
+-> GET /health
+<- HTTP 503  {"message":"Service Unavailable"}
+  [LULUS] API mengembalikan 5xx saat Lambda mati (harapan yes)
+  [10:56:40] menunggu alarm peminjaman-alat-lambda-throttles -> ALARM ...
+  [10:57:52] alarm peminjaman-alat-lambda-throttles = ALARM
+
+-- 3. [10:57:52] Pemulihan: hapus batas concurrency
+  [10:57:54] status 200 setelah 0 detik
+-> GET /health
+<- HTTP 200  {"status": "ok", "database": "connected", "time": "2026-12-10T10:57:55+00:00"}
+  [LULUS] health pulih (harapan 200)
+  [10:57:55] menunggu alarm peminjaman-alat-lambda-throttles -> OK ...
+  [10:58:50] alarm peminjaman-alat-lambda-throttles = OK
+
+== Ringkasan: 3 lulus, 0 gagal ==
