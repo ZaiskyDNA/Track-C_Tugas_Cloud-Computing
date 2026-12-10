@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peminjaman Alat Laboratorium</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">LAB</span>
+      <div>
+        <h1>Peminjaman Alat Laboratorium</h1>
+        <p class="sub">Serverless di AWS: CloudFront · Cognito · API Gateway · Lambda · DynamoDB</p>
+      </div>
+    </div>
+    <div class="session" id="session" hidden>
+      <span id="health" class="health" title="Status API">API …</span>
+      <span id="who" class="who"></span>
+      <button id="logout" class="btn ghost" type="button">Keluar</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Login -->
+    <section id="login-view" class="card narrow" hidden>
+      <h2>Masuk</h2>
+      <p class="muted">Akun dibuat oleh admin lewat Amazon Cognito. Tidak ada pendaftaran publik.</p>
+      <form id="login-form" autocomplete="on">
+        <label>Email
+          <input name="email" type="email" required autocomplete="username">
+        </label>
+        <label>Password
+          <input name="password" type="password" required autocomplete="current-password">
+        </label>
+        <button class="btn primary" type="submit">Masuk</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- Aplikasi -->
+    <section id="app-view" hidden>
+      <div class="stats" id="stats"></div>
+
+      <div class="grid">
+        <section class="card">
+          <h2 id="form-title">Catat peminjaman baru</h2>
+          <form id="loan-form">
+            <input type="hidden" name="loanId">
+            <label>Nama alat
+              <input name="equipmentName" required maxlength="100" placeholder="Osiloskop Rigol DS1054Z">
+            </label>
+            <div class="row">
+              <label>Nama peminjam
+                <input name="borrowerName" required maxlength="100" placeholder="Budi Santoso">
+              </label>
+              <label>NIU / NIM
+                <input name="borrowerId" required maxlength="20" placeholder="512345">
+              </label>
+            </div>
+            <div class="row">
+              <label>Tanggal pinjam
+                <input name="loanDate" type="date" required>
+              </label>
+              <label>Batas kembali
+                <input name="dueDate" type="date" required>
+              </label>
+            </div>
+            <label>Status
+              <select name="status">
+                <option value="DIPINJAM">Dipinjam</option>
+                <option value="DIKEMBALIKAN">Dikembalikan</option>
+                <option value="TERLAMBAT">Terlambat</option>
+              </select>
+            </label>
+            <div class="actions">
+              <button class="btn primary" type="submit" id="submit-btn">Simpan</button>
+              <button class="btn ghost" type="button" id="cancel-edit" hidden>Batal edit</button>
+            </div>
+            <p id="form-error" class="error" role="alert"></p>
+          </form>
+        </section>
+
+        <section class="card wide">
+          <div class="list-head">
+            <h2>Daftar peminjaman</h2>
+            <div class="list-tools">
+              <input id="search" type="search" placeholder="Cari alat / peminjam / NIU">
+              <select id="filter">
+                <option value="">Semua status</option>
+                <option value="DIPINJAM">Dipinjam</option>
+                <option value="DIKEMBALIKAN">Dikembalikan</option>
+                <option value="TERLAMBAT">Terlambat</option>
+              </select>
+              <button class="btn ghost" id="refresh" type="button">Muat ulang</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Alat</th><th>Peminjam</th><th>Pinjam</th><th>Batas</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+            <p id="empty" class="muted center" hidden>Belum ada data peminjaman.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <p id="confirm-text"></p>
+      <div class="actions">
+        <button class="btn ghost" value="cancel">Batal</button>
+        <button class="btn danger" value="ok">Hapus</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
