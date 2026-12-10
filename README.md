@@ -165,9 +165,11 @@ Beberapa hal yang saya temukan saat pengujian:
   turunkan ke 5. Karena throttling API Gateway tidak benar-benar presisi,
   sesekali masih ada 503. Solusi permanennya adalah meminta kenaikan kuota
   concurrency di Service Quotas.
-- Perubahan policy IAM pada role Lambda baru berlaku sekitar 4-5 menit
-  kemudian, baik saat izin dicabut maupun saat dikembalikan. Karena itu skrip
-  uji kegagalan menunggu sampai 8 menit.
+- Perubahan policy IAM pada role Lambda tidak langsung berlaku. Di uji
+  terakhir, setelah policy Deny dipasang API baru mengembalikan 503 sekitar
+  290 detik kemudian, sedangkan setelah policy dihapus API pulih dalam 10
+  detik. Pada percobaan pertama skrip hanya menunggu 90 detik, sehingga
+  beberapa pengecekan gagal. Batas tunggunya sekarang 8 menit.
 
 ## Cleanup
 
