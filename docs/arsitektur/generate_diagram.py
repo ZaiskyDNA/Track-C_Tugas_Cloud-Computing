@@ -61,7 +61,7 @@ box(40, 390, 180, 120, "Pengguna", ["Browser", "(petugas lab)"], C["neutral"])
 
 box(470, 120, 250, 130, "Amazon CloudFront", ["HTTPS (TLS), cache edge", "CSP · HSTS · X-Frame DENY"], C["net"], "CDN frontend")
 box(840, 120, 250, 130, "Amazon S3", ["Bucket privat (Block Public", "Access), SSE-S3, TLS only"], C["storage"], "HTML · CSS · JS")
-box(1210, 120, 450, 130, "AWS SAM → AWS CloudFormation", ["template.yaml = seluruh resource (IaC)", "sam deploy / sam delete · repo GitHub + CI",
+box(1210, 120, 450, 130, "AWS SAM / CloudFormation", ["template.yaml = seluruh resource (IaC)", "sam deploy / sam delete · repo GitHub + CI",
                                                            "(pytest, cfn-lint, gitleaks)"], C["mgmt"], "deploy & cleanup")
 
 box(470, 380, 250, 140, "Amazon Cognito", ["User Pool (tier Lite)", "self sign-up dimatikan", "password ≥ 12, token 60 menit"], C["security"], "login → JWT")

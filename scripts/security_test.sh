@@ -42,8 +42,8 @@ cors() {
     | grep -i '^access-control-allow-origin' | tr -d '\r' || true
 }
 allowed=$(cors "$FrontendUrl"); evil=$(cors "https://situs-jahat.example")
-echo "  Origin CloudFront  → ${allowed:-(tidak ada header)}"
-echo "  Origin situs lain  → ${evil:-(tidak ada header)}"
+echo "  Origin CloudFront  -> ${allowed:-(tidak ada header)}"
+echo "  Origin situs lain  -> ${evil:-(tidak ada header)}"
 expect yes "$([[ -n "$allowed" ]] && echo yes || echo no)" "origin frontend diizinkan"
 expect yes "$([[ -z "$evil" ]] && echo yes || echo no)" "origin lain tidak diizinkan"
 
@@ -69,17 +69,17 @@ sim() {  # resource action...
     --action-names "$@" --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output text
 }
 while read -r action decision; do
-  echo "  $action pada tabel loans → $decision"
+  echo "  $action pada tabel loans -> $decision"
   case $action in
     dynamodb:GetItem|dynamodb:PutItem) expect allowed "$decision" "$action diizinkan" ;;
     *) expect implicitDeny "$decision" "$action ditolak" ;;
   esac
 done < <(sim "$TABLE_ARN" dynamodb:GetItem dynamodb:PutItem dynamodb:DeleteTable dynamodb:CreateBackup dynamodb:UpdateTable)
 while read -r action decision; do
-  echo "  $action pada tabel lain → $decision"; expect implicitDeny "$decision" "$action ke tabel lain ditolak"
+  echo "  $action pada tabel lain -> $decision"; expect implicitDeny "$decision" "$action ke tabel lain ditolak"
 done < <(sim "$OTHER_ARN" dynamodb:GetItem dynamodb:Scan)
 while read -r action decision; do
-  echo "  $action → $decision"; expect implicitDeny "$decision" "$action ditolak"
+  echo "  $action -> $decision"; expect implicitDeny "$decision" "$action ditolak"
 done < <(sim "*" s3:ListAllMyBuckets iam:CreateUser)
 
 echo; echo "-- G. Throttling (burst 5, rate 5 req/detik)"

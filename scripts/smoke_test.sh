@@ -6,7 +6,7 @@ load_outputs
 start_evidence smoke-test
 
 TOKEN=$(get_token)
-echo "API: $ApiUrl"; echo "Login Cognito sebagai $TEST_EMAIL → ID token diperoleh"; echo
+echo "API: $ApiUrl"; echo "Login Cognito sebagai $TEST_EMAIL -> ID token diperoleh"; echo
 
 echo "-- 1. Health (publik)"
 req GET /health;                                         expect 200 "$STATUS" "GET /health"

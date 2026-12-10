@@ -27,7 +27,7 @@ if [[ -n "${FrontendBucketName:-}" ]]; then
 fi
 
 if aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then
-  echo "== Hapus stack (CloudFront butuh ±5–15 menit)"
+  echo "== Hapus stack (CloudFront butuh 5-15 menit)"
   sam delete --stack-name "$STACK" --region "$AWS_REGION" --no-prompts
 fi
 

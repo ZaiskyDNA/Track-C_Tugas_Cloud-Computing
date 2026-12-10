@@ -16,7 +16,7 @@ sam deploy --stack-name "$STACK" --region "$AWS_REGION" \
 
 load_outputs
 
-echo "== 2. Frontend → s3://$FrontendBucketName"
+echo "== 2. Frontend -> s3://$FrontendBucketName"
 cat > frontend/config.js <<EOF
 window.APP_CONFIG = {
   region: "$AWS_REGION",
@@ -56,7 +56,7 @@ curl -s "$ApiUrl/health"; echo
 cat <<EOF
 
 Selesai.
-  Aplikasi web : $FrontendUrl   (CloudFront butuh ±5 menit saat pertama kali dibuat)
+  Aplikasi web : $FrontendUrl   (CloudFront butuh sekitar 5 menit saat pertama kali dibuat)
   API          : $ApiUrl
   Tabel        : $TableName
 EOF

@@ -42,7 +42,7 @@ start_evidence() {
   mkdir -p "$EVIDENCE"
   EVIDENCE_FILE="$EVIDENCE/$1.txt"
   exec > >(redact | tee "$EVIDENCE_FILE") 2>&1
-  echo "# $1 — $(date -u +%Y-%m-%dT%H:%M:%SZ) — stack $STACK ($AWS_REGION)"
+  echo "# $1 - $(date -u +%Y-%m-%dT%H:%M:%SZ) - stack $STACK ($AWS_REGION)"
 }
 
 get_token() {
@@ -61,8 +61,8 @@ req() {
   [[ -n "$data" ]] && args+=(-H 'Content-Type: application/json' -d "$data")
   STATUS=$(curl "${args[@]}" "$ApiUrl$path")
   BODY=$(cat /tmp/.resp.$$); rm -f /tmp/.resp.$$
-  echo "→ $method $path${data:+  $data}"
-  echo "← HTTP $STATUS  $(echo "$BODY" | head -c 400)"
+  echo "-> $method $path${data:+  $data}"
+  echo "<- HTTP $STATUS  $(echo "$BODY" | head -c 400)"
 }
 
 PASS=0; FAIL=0
