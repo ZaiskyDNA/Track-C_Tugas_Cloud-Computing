@@ -1,0 +1,12 @@
+# kredensial & state lokal (berisi password user uji) - JANGAN di-commit
+.state
+.env
+*.pem
+frontend/config.js
+
+# build & tooling
+.aws-sam/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc

@@ -1,0 +1,21 @@
+# Konfigurasi SAM CLI. Tidak berisi rahasia; email alarm diberikan lewat
+# environment variable ALARM_EMAIL saat menjalankan scripts/deploy.sh.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "peminjaman-alat"
+region = "ap-southeast-1"
+
+[default.build.parameters]
+cached = true
+
+[default.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+s3_prefix = "peminjaman-alat"
+confirm_changeset = false
+fail_on_empty_changeset = false
+tags = "Project=peminjaman-alat"
+
+[default.validate.parameters]
+lint = true
