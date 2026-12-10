@@ -16,7 +16,7 @@ Conditions:
 
 Globals:
   Function:
-    Runtime: python3.13
+    Runtime: python3.12
     Architectures: [arm64]
     MemorySize: 256
     Timeout: 10

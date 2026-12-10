@@ -16,7 +16,7 @@ flowchart LR
     S3[(S3 bucket privat<br/>frontend statis)]
     COG[Cognito User Pool<br/>login → JWT]
     APIGW[API Gateway HTTP API<br/>JWT authorizer · CORS · throttling]
-    L[Lambda Python 3.13<br/>arm64 · X-Ray]
+    L[Lambda Python 3.12<br/>arm64 · X-Ray]
     DDB[(DynamoDB loans<br/>on-demand · PITR · SSE)]
     IAM{{IAM role least privilege}}
     CW[CloudWatch Logs · Metrics<br/>Alarms · Dashboard]
@@ -45,7 +45,7 @@ Diagram PDF/PNG: [`docs/arsitektur/`](docs/arsitektur/).
 | **Amazon S3** | Menyimpan file HTML/JS/CSS | Murah dan tahan lama; *Block Public Access* aktif, hanya CloudFront yang boleh membaca |
 | **Amazon Cognito** (User Pool, tier Lite) | Login dan penerbitan JWT | Autentikasi terkelola (hash password, kebijakan password); self sign-up dimatikan. Gratis sampai 10 ribu MAU |
 | **API Gateway HTTP API** | Routing REST, JWT authorizer, CORS, throttling, access log | ±70% lebih murah dan latensi lebih rendah dibanding REST API. Trade-off: tidak ada API key/usage plan dan WAF native |
-| **AWS Lambda** (Python 3.13, arm64) | Logika CRUD dan validasi | Tanpa server yang perlu dikelola, bayar per request, skala otomatis. Trade-off: cold start ±300–500 ms; arm64 (Graviton) ±20% lebih murah |
+| **AWS Lambda** (Python 3.12, arm64) | Logika CRUD dan validasi | Tanpa server yang perlu dikelola, bayar per request, skala otomatis. Trade-off: cold start ±300–500 ms; arm64 (Graviton) ±20% lebih murah |
 | **Amazon DynamoDB** | Menyimpan entitas `Loan` | Serverless, latensi milidetik, on-demand (tanpa kapasitas idle). PITR untuk pemulihan; `DeletionPolicy: Retain`. Trade-off: tidak ada JOIN/query ad-hoc seperti SQL |
 | **AWS IAM** | Role khusus untuk Lambda | Least privilege: hanya 5 aksi DynamoDB pada satu tabel, plus menulis log sendiri |
 | **Amazon CloudWatch** | Log, metrik, 3 alarm, dashboard; X-Ray untuk tracing | Observability bawaan, dipakai sebagai bukti di uji kegagalan |
@@ -127,7 +127,7 @@ curl -X POST "$API_URL/loans" -H "Authorization: $TOKEN" -H 'Content-Type: appli
 - Akun AWS dengan IAM user/role berhak admin (bukan root) dan MFA aktif.
 - [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
   dan [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html),
-  Python 3.13, `curl`. Atau cukup pakai **AWS CloudShell**, yang sudah berisi semuanya.
+  Python 3.12, `curl`. Atau cukup pakai **AWS CloudShell**, yang sudah berisi semuanya.
 - Login CLI tanpa access key permanen: `aws login` (CLI ≥ 2.32) atau `aws configure sso`.
 
 ### Langkah
