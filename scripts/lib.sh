@@ -55,7 +55,8 @@ get_token() {
 
 # req METHOD PATH [BODY] [TOKEN]  -> mengisi STATUS dan BODY
 req() {
-  local method=$1 path=$2 data=${3:-} token=${4:-} args=(-s -o /tmp/.resp.$$ -w '%{http_code}' -X "$method")
+  local method=$1 path=$2 data=${3:-} token=${4:-}
+  local args=(-s -o /tmp/.resp.$$ -w '%{http_code}' -X "$method")
   [[ -n "$token" ]] && args+=(-H "Authorization: $token")
   [[ -n "$data" ]] && args+=(-H 'Content-Type: application/json' -d "$data")
   STATUS=$(curl "${args[@]}" "$ApiUrl$path")
