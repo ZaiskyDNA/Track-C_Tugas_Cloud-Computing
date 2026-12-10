@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Skenario kegagalan & pemulihan.
+# Skenario kegagalan dan pemulihan.
 #
 #   bash scripts/failure_test.sh db-permission   # Lambda kehilangan akses DynamoDB
 #   bash scripts/failure_test.sh lambda-outage   # Lambda dimatikan (concurrency 0)
-#   bash scripts/failure_test.sh pitr            # data terhapus → restore Point-in-Time
+#   bash scripts/failure_test.sh pitr            # data terhapus -> restore Point-in-Time
 #
 # Output: evidence/failure-<skenario>.txt
 source "$(dirname "$0")/lib.sh"
@@ -14,12 +14,18 @@ start_evidence "failure-$SCENARIO"
 
 ts() { date -u +%H:%M:%S; }
 
-wait_status() {  # regex_kode path  (maks ±90 detik)
-  for _ in {1..30}; do
+# Polling sampai kode HTTP sesuai regex. Argumen: regex path [batas_detik, default 90]
+wait_status() {
+  local start=$SECONDS limit=${3:-90}
+  while (( SECONDS - start < limit )); do
     STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$ApiUrl$2")
-    [[ "$STATUS" =~ $1 ]] && return 0
-    sleep 3
+    if [[ "$STATUS" =~ $1 ]]; then
+      echo "  [$(ts)] status $STATUS setelah $((SECONDS - start)) detik"
+      return 0
+    fi
+    sleep 5
   done
+  echo "  [$(ts)] belum berubah setelah $limit detik (status terakhir $STATUS)"
   return 1
 }
 
@@ -27,8 +33,8 @@ alarm_state() {
   aws cloudwatch describe-alarms --alarm-names "$1" --query 'MetricAlarms[0].StateValue' --output text
 }
 
-wait_alarm() {  # nama state  (maks ±5 menit)
-  echo "  [$(ts)] menunggu alarm $1 → $2 ..."
+wait_alarm() {  # nama state  (maks 5 menit)
+  echo "  [$(ts)] menunggu alarm $1 -> $2 ..."
   for _ in {1..30}; do
     [[ "$(alarm_state "$1")" == "$2" ]] && { echo "  [$(ts)] alarm $1 = $2"; return 0; }
     sleep 10
@@ -49,10 +55,11 @@ db-permission)
   echo; echo "-- 2. [$(ts)] Injeksi kegagalan: tambah inline policy Deny dynamodb:* ke $FunctionRoleName"
   aws iam put-role-policy --role-name "$FunctionRoleName" --policy-name simulate-failure \
     --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Deny","Action":"dynamodb:*","Resource":"*"}]}'
-  wait_status '^5' /health || true
+  # perubahan policy IAM tidak langsung berlaku (di pengujian saya sekitar 4-5 menit)
+  wait_status '^5' /health 480 || true
   req GET /health;                       expect 503 "$STATUS" "health gagal tertangani (503)"
   req GET /loans "" "$TOKEN";            expect 503 "$STATUS" "list gagal tertangani (503)"
-  echo "  Pesan error ke klien tidak membocorkan detail internal; detail ada di CloudWatch Logs:"
+  echo "  Klien hanya menerima pesan umum, detail error tercatat di CloudWatch Logs:"
   sleep 5
   aws logs filter-log-events --log-group-name "/aws/lambda/$FunctionName" --start-time $(( ($(date +%s) - 120) * 1000 )) \
     --filter-pattern '"database_error"' --query 'events[-1].message' --output text | cut -c1-300 | sed 's/^/    /'
@@ -61,7 +68,7 @@ db-permission)
 
   echo; echo "-- 3. [$(ts)] Pemulihan: hapus policy yang salah"
   aws iam delete-role-policy --role-name "$FunctionRoleName" --policy-name simulate-failure
-  wait_status '^200$' /health || true
+  wait_status '^200$' /health 480 || true
   req GET /health;                       expect 200 "$STATUS" "health pulih"
   req GET /loans "" "$TOKEN";            expect 200 "$STATUS" "list pulih, data tetap ada"
   echo "  jumlah data: $(echo "$BODY" | json_field '["count"]')"
@@ -104,7 +111,7 @@ pitr)
   req DELETE "/loans/$ID" "" "$TOKEN";  expect 204 "$STATUS" "data terhapus"
   req GET "/loans/$ID" "" "$TOKEN";     expect 404 "$STATUS" "data hilang"
 
-  echo; echo "-- 3. [$(ts)] Menunggu titik pemulihan tersedia (PITR tertinggal ±5 menit)"
+  echo; echo "-- 3. [$(ts)] Menunggu titik pemulihan tersedia (PITR tertinggal sekitar 5 menit)"
   for _ in {1..60}; do
     latest=$(aws dynamodb describe-continuous-backups --table-name "$TableName" \
       --query 'ContinuousBackupsDescription.PointInTimeRecoveryDescription.LatestRestorableDateTime' --output text)
@@ -114,7 +121,7 @@ pitr)
   echo "  LatestRestorableDateTime = $latest"
 
   RESTORED="$TableName-restored-$(date -u +%H%M%S)"
-  echo; echo "-- 4. [$(ts)] Restore ke tabel baru $RESTORED (bisa 10–30 menit)"
+  echo; echo "-- 4. [$(ts)] Restore ke tabel baru $RESTORED (biasanya beberapa menit)"
   aws dynamodb restore-table-to-point-in-time --source-table-name "$TableName" \
     --target-table-name "$RESTORED" --restore-date-time "$RESTORE_TIME" \
     --billing-mode-override PAY_PER_REQUEST --query 'TableDescription.TableStatus' --output text
