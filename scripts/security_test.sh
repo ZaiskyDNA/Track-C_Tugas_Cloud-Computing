@@ -82,7 +82,7 @@ while read -r action decision; do
   echo "  $action → $decision"; expect implicitDeny "$decision" "$action ditolak"
 done < <(sim "*" s3:ListAllMyBuckets iam:CreateUser)
 
-echo; echo "-- G. Throttling (burst 10, rate 5 req/detik)"
+echo; echo "-- G. Throttling (burst 5, rate 5 req/detik)"
 codes=$(seq 1 60 | xargs -P 30 -I{} curl -s -o /dev/null -w '%{http_code}\n' "$ApiUrl/health" | sort | uniq -c)
 echo "$codes" | sed 's/^/  /'
 expect yes "$(grep -q ' 429$' <<<"$codes" && echo yes || echo no)" "request berlebih mendapat 429"

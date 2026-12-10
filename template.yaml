@@ -195,7 +195,7 @@ Resources:
         AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
         MaxAge: 600
       DefaultRouteSettings:
-        ThrottlingBurstLimit: 10
+        ThrottlingBurstLimit: 5
         ThrottlingRateLimit: 5
       AccessLogSettings:
         DestinationArn: !GetAtt ApiAccessLogGroup.Arn

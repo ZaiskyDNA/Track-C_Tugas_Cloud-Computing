@@ -88,7 +88,7 @@ Semua route kecuali `/health` membutuhkan header `Authorization: <ID token Cogni
 | `PUT /loans/{loanId}` | JWT | `200` + item setelah diubah (update parsial) | `400`, `404`, `401` |
 | `DELETE /loans/{loanId}` | JWT | `204` | `404`, `401` |
 
-Lainnya: `429` bila melebihi throttling (burst 10, 5 req/detik), `503` bila
+Lainnya: `429` bila melebihi throttling (burst 5, 5 req/detik), `503` bila
 database tidak bisa diakses (detail error hanya ada di CloudWatch Logs).
 
 ```bash
